@@ -209,8 +209,8 @@ canvas {
     z-index: 4;
     display: grid;
     place-items: center;
-    width: 16%;
-    min-width: 74px;
+    width: 25%;
+    min-width: 50px;
     aspect-ratio: 1;
     border-radius: 50%;
     background: linear-gradient(145deg, rgba(6, 12, 27, 0.92), rgba(15, 23, 42, 0.76));
@@ -349,6 +349,15 @@ button:disabled {
 
 .stat-ladder-row h4 {
     margin-top: 0.2rem;
+}
+
+.stat-result-name {
+    margin-top: 0.15rem;
+    color: #f8fafc;
+}
+
+.stat-ladder-row-pending .stat-result-name {
+    color: rgba(148, 163, 184, 0.85);
 }
 
 .tier-strip {

@@ -102,6 +102,15 @@
         const STAT_TYPES = ['strength', 'durability', 'speed', 'iq', 'fighting'];
         let spinning = false;
         let popupTimer = null;
+        let nextSpinTimer = null;
+
+        const STAT_TITLE_MAP = {
+            strength: 'Strength',
+            durability: 'Durability',
+            speed: 'Speed',
+            iq: 'IQ',
+            fighting: 'Fighting Skills'
+        };
 
         function getWheelOptions(wheel) {
             return Game.getAdaptiveWheelOptions(wheel);
@@ -188,7 +197,7 @@
                 context.fillStyle = '#f8fafc';
                 context.shadowColor = 'rgba(15, 23, 42, 0.9)';
                 context.shadowBlur = 10;
-                context.font = '700 14px "Space Grotesk", sans-serif';
+                context.font = '700 12px "Space Grotesk", sans-serif';
 
                 const lines = wrapText(label, 15);
                 lines.forEach((line, lineIndex) => {
@@ -213,58 +222,54 @@
         }
 
         function statDisplayLabel(statType) {
-            return {
-                strength: 'Strength',
-                durability: 'Durability',
-                speed: 'Speed',
-                iq: 'IQ',
-                fighting: 'Fighting Skills'
-            }[statType] || statType;
+            return STAT_TITLE_MAP[statType] || statType;
         }
 
         function tierLabelFromIndex(statType, tierIndex) {
             return StatScales.labels[statType][tierIndex];
         }
 
+        function getProfileValue(result) {
+            if (result && typeof result === 'object') {
+                return result.label || 'Unknown';
+            }
+
+            return result || 'Pending';
+        }
+
         function renderStatPanel() {
             const profile = Game.raceProfile || {};
-            const floorIndex = profile.floorTierIndex ?? 0;
             const archetype = profile.archetype || 'Unknown';
             const flavor = profile.flavor || '';
+            const statRows = STAT_TYPES.map((statType) => {
+                const wheelTitle = STAT_TITLE_MAP[statType];
+                const value = getProfileValue(Game.characterProfile[wheelTitle]);
+
+                return `
+                    <div class="stat-ladder-row ${value === 'Pending' ? 'stat-ladder-row-pending' : ''}">
+                        <div class="stat-row-body">
+                            <p class="card-label">${wheelTitle}</p>
+                            <h4 class="stat-result-name">${value}</h4>
+                        </div>
+                    </div>
+                `;
+            }).join('');
 
             profileOutput.innerHTML = `
                 <div class="race-summary card-surface">
                     <p class="card-label">Current Race Model</p>
                     <h3>${Game.raceName || 'Unselected'}</h3>
                     <p class="card-copy">${archetype}${flavor ? ` - ${flavor}` : ''}</p>
-                    <p class="card-copy accent-copy">Stat floor starts at ${StatScales.tiers[floorIndex].name} (${StatScales.tiers[floorIndex].range}).</p>
                 </div>
                 <div class="stat-ladder">
-                    ${STAT_TYPES.map((statType) => {
-                        const statFloor = Game.getStatFloorIndex(statType);
-                        const allowedRanges = Game.getStatRollRange(statType).join(' / ');
-                        return `
-                            <div class="stat-ladder-row ${statFloor >= 5 ? 'stat-ladder-row-high' : ''}">
-                                <div class="stat-row-body">
-                                    <p class="card-label">${statDisplayLabel(statType)}</p>
-                                    <h4>${tierLabelFromIndex(statType, statFloor)} and above</h4>
-                                    <div class="tier-strip">
-                                        ${StatScales.tiers.map((tier, tierIndex) => {
-                                            const locked = tierIndex < statFloor;
-                                            return `<span class="tier-chip ${locked ? 'tier-chip-locked' : 'tier-chip-unlocked'}">${tier.name}</span>`;
-                                        }).join('')}
-                                    </div>
-                                </div>
-                                <div class="stat-floor-pill">${allowedRanges}</div>
-                            </div>
-                        `;
-                    }).join('')}
+                    ${statRows}
                 </div>
             `;
         }
 
         function fitCanvas() {
-            const displaySize = Math.min(480, Math.max(360, Math.floor(window.innerWidth * 0.9)));
+            const containerWidth = canvas.parentElement?.clientWidth || 420;
+            const displaySize = Math.min(1000, Math.max(360, Math.floor(containerWidth - 10)));
             const deviceScale = window.devicePixelRatio || 1;
 
             canvas.style.width = `${displaySize}px`;
@@ -297,6 +302,13 @@
         function closeResultPopup() {
             resultModal.classList.add('hidden');
             resultModal.setAttribute('aria-hidden', 'true');
+        }
+
+        function clearNextSpinTimer() {
+            if (nextSpinTimer) {
+                clearTimeout(nextSpinTimer);
+                nextSpinTimer = null;
+            }
         }
 
         function revealWheelResult(wheel, result, selectedLabel) {
@@ -374,15 +386,20 @@
 
         closeResultBtn.addEventListener('click', () => {
             closeResultPopup();
-            pendingAdvance();
+            clearNextSpinTimer();
+            spinBtn.disabled = false;
+            spinBtn.innerText = 'SPIN WHEEL';
+            spinning = false;
         });
 
         advanceResultBtn.addEventListener('click', () => {
             closeResultPopup();
-            pendingAdvance();
+            queueAdvanceAndAutoSpin();
         });
 
-        function pendingAdvance() {
+        function queueAdvanceAndAutoSpin() {
+            clearNextSpinTimer();
+
             const previousWheel = Game.getCurrentWheel();
 
             if (previousWheel.title === 'Race') {
@@ -395,9 +412,14 @@
                 canvas.style.transition = 'none';
                 canvas.style.transform = 'rotate(0deg)';
                 updateUI();
-                spinBtn.disabled = false;
+                spinBtn.disabled = true;
                 spinning = false;
-                spinBtn.innerText = 'SPIN WHEEL';
+                spinBtn.innerText = 'Next spin in 3...';
+                nextSpinTimer = setTimeout(() => {
+                    nextSpinTimer = null;
+                    spinBtn.disabled = false;
+                    startSpin(false);
+                }, 3000);
             } else {
                 triggerGameEndSequence();
             }
