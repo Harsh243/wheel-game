@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Wheel Game - Character Generator</title>
     <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 </head>
 <body>
     <div class="app-container">
@@ -28,61 +29,155 @@
 
         <aside class="character-sheet">
             <h3>Manifested Profile</h3>
-            <div id="profile-output" class="profile-grid">
-                </div>
+            <div id="profile-output" class="profile-grid"></div>
         </aside>
 
     </div>
+
+    <div id="naming-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h2>Entity Manifested!</h2>
+            <p>Give your new character a legendary name.</p>
+            <input type="text" id="character-name-input" placeholder="e.g., Kaelen the Void-Touched" autocomplete="off">
+            <button id="save-character-btn" class="primary-btn">Engrave in History</button>
+        </div>
+    </div>
+
+    <section class="gallery-section">
+        <h2>The Hall of Legends (Saved Characters)</h2>
+        <div id="character-gallery" class="gallery-grid"></div>
+    </section>
 
     <script type="module">
         import { Game } from './js/gameState.js';
         import { StatScales } from './js/gameData.js';
 
+        // --- DOM ELEMENT SELECTORS ---
         const spinBtn = document.getElementById('spin-btn');
         const wheelTitle = document.getElementById('wheel-title');
         const profileOutput = document.getElementById('profile-output');
         const tokenCount = document.getElementById('token-count');
+        const namingModal = document.getElementById('naming-modal');
+        const saveCharBtn = document.getElementById('save-character-btn');
+        const charNameInput = document.getElementById('character-name-input');
+        const gallery = document.getElementById('character-gallery');
 
+        // --- INTERFACE SYNC FUNCTION ---
         function updateUI() {
             const currentWheel = Game.getCurrentWheel();
             wheelTitle.innerText = `Step ${currentWheel.id}/18: ${currentWheel.title}`;
             tokenCount.innerText = Game.luckTokens;
-            
-            // Logic to fetch arrays for the canvas would hook in here.
-            // If currentWheel.isStat is true, render the 1-100% wheel options.
-            // If currentWheel.isLinkedTo is true, auto-pull the string from Game.characterProfile.
         }
 
+        // --- SPIN PHYSICS & ANIMATION ENGINE ---
         spinBtn.addEventListener('click', () => {
-            const wheel = Game.getCurrentWheel();
-            let result = "";
-
-            if (wheel.isStat) {
-                result = Game.generateStat(wheel.type);
-            } else if (wheel.isLinkedTo) {
-                result = `Matches ${wheel.isLinkedTo} Level`;
-            } else {
-                // Pick random from options for the skeleton
-                result = wheel.options[Math.floor(Math.random() * wheel.options.length)];
-            }
-
-            // Save, Update Sheet, and Advance
-            Game.saveResult(result);
+            spinBtn.disabled = true;
+            spinBtn.innerText = "Spinning...";
             
-            const statEntry = document.createElement('div');
-            statEntry.className = 'stat-entry';
-            statEntry.innerHTML = `<strong>${wheel.title}:</strong> ${result}`;
-            profileOutput.appendChild(statEntry);
+            // 1. Visually spin the canvas container via a clean CSS cubic transition
+            const canvas = document.getElementById('rouletteCanvas');
+            canvas.style.transition = "transform 3s cubic-bezier(0.25, 0.1, 0.25, 1)";
+            
+            // Generate random degree calculation ensuring a minimum of 5 spins
+            const targetRotation = Math.floor(Math.random() * 3600) + 1800;
+            canvas.style.transform = `rotate(${targetRotation}deg)`;
 
-            if (Game.advanceWheel()) {
-                updateUI();
-            } else {
-                wheelTitle.innerText = "Entity Fully Manifested.";
-                spinBtn.style.display = "none";
-            }
+            // 2. Evaluate results synchronously when the physical spin rotation stops
+            setTimeout(() => {
+                const wheel = Game.getCurrentWheel();
+                let result = "";
+
+                if (wheel.isStat) {
+                    result = Game.generateStat(wheel.type);
+                } else if (wheel.isLinkedTo) {
+                    result = `Matches ${wheel.isLinkedTo} Level`;
+                } else {
+                    result = wheel.options[Math.floor(Math.random() * wheel.options.length)];
+                }
+
+                // Save results inside state and append element with layout fade animation
+                Game.saveResult(result);
+                const statEntry = document.createElement('div');
+                statEntry.className = 'stat-entry fade-in';
+                statEntry.innerHTML = `<strong>${wheel.title}:</strong> ${result}`;
+                profileOutput.appendChild(statEntry);
+
+                // Advance cycle or conclude generation loop
+                if (Game.advanceWheel()) {
+                    updateUI();
+                    spinBtn.disabled = false;
+                    spinBtn.innerText = "SPIN WHEEL";
+                    canvas.style.transition = "none"; 
+                    canvas.style.transform = "rotate(0deg)";
+                } else {
+                    triggerGameEndSequence();
+                }
+            }, 3000); 
         });
 
-        // Init
+        // --- CONCLUDING MANIFESTATION SEQUENCE ---
+        function triggerGameEndSequence() {
+            wheelTitle.innerText = "Entity Fully Manifested.";
+            spinBtn.style.display = "none";
+            
+            // Trigger multi-colored visual particle explosion
+            confetti({
+                particleCount: 150,
+                spread: 80,
+                origin: { y: 0.6 },
+                colors: ['#38bdf8', '#ffffff', '#1e293b']
+            });
+
+            // Bring forward the character naming prompt window after a dramatic beat
+            setTimeout(() => {
+                namingModal.classList.remove('hidden');
+                charNameInput.focus();
+            }, 1500);
+        }
+
+        // --- STORAGE CONTROLLERS ---
+        saveCharBtn.addEventListener('click', () => {
+            const charName = charNameInput.value.trim() || "Unknown Entity";
+            
+            const finalCharacter = {
+                id: Date.now(),
+                name: charName,
+                date: new Date().toLocaleDateString(),
+                stats: Game.characterProfile
+            };
+
+            // Write straight to device-level local storage string array
+            let history = JSON.parse(localStorage.getItem('wheelGameHistory')) || [];
+            history.push(finalCharacter);
+            localStorage.setItem('wheelGameHistory', JSON.stringify(history));
+
+            // Clean inputs, reset state visibility, refresh UI listings
+            charNameInput.value = "";
+            namingModal.classList.add('hidden');
+            renderGallery();
+        });
+
+        function renderGallery() {
+            gallery.innerHTML = "";
+            const history = JSON.parse(localStorage.getItem('wheelGameHistory')) || [];
+            
+            // Reverse chronological formatting to list fresh profiles up top
+            history.reverse().forEach(char => { 
+                const card = document.createElement('div');
+                card.className = 'character-card fade-in';
+                card.innerHTML = `
+                    <h3 style="color: #38bdf8; margin-top: 0;">${char.name}</h3>
+                    <p style="font-size: 0.8rem; color: #94a3b8;">Created: ${char.date}</p>
+                    <hr style="border-color: #334155; margin: 0.5rem 0;">
+                    <p style="margin: 0.3rem 0;"><strong>Race:</strong> ${char.stats["Race"] || "N/A"}</p>
+                    <p style="margin: 0.3rem 0;"><strong>Apex Force:</strong> ${char.stats["Apex Forces"] || "None"}</p>
+                `;
+                gallery.appendChild(card);
+            });
+        }
+
+        // Run baseline setup routines on document mount
+        renderGallery();
         updateUI();
     </script>
 </body>
