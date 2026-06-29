@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wheel Game - Character Generator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        
+        <main class="wheel-board">
+            <div class="header-ui">
+                <h2 id="wheel-title">Initializing...</h2>
+                <div class="token-counter">Luck Tokens: <span id="token-count">0</span></div>
+            </div>
+            
+            <div class="canvas-container">
+                <div class="pointer">▼</div>
+                <canvas id="rouletteCanvas" width="400" height="400"></canvas>
+            </div>
+            
+            <div class="controls">
+                <button id="spin-btn" class="primary-btn">SPIN WHEEL</button>
+                <button id="respin-btn" class="secondary-btn hidden">Use Luck Token to Re-spin</button>
+            </div>
+        </main>
+
+        <aside class="character-sheet">
+            <h3>Manifested Profile</h3>
+            <div id="profile-output" class="profile-grid">
+                </div>
+        </aside>
+
+    </div>
+
+    <script type="module">
+        import { Game } from './js/gameState.js';
+        import { StatScales } from './js/gameData.js';
+
+        const spinBtn = document.getElementById('spin-btn');
+        const wheelTitle = document.getElementById('wheel-title');
+        const profileOutput = document.getElementById('profile-output');
+        const tokenCount = document.getElementById('token-count');
+
+        function updateUI() {
+            const currentWheel = Game.getCurrentWheel();
+            wheelTitle.innerText = `Step ${currentWheel.id}/18: ${currentWheel.title}`;
+            tokenCount.innerText = Game.luckTokens;
+            
+            // Logic to fetch arrays for the canvas would hook in here.
+            // If currentWheel.isStat is true, render the 1-100% wheel options.
+            // If currentWheel.isLinkedTo is true, auto-pull the string from Game.characterProfile.
+        }
+
+        spinBtn.addEventListener('click', () => {
+            const wheel = Game.getCurrentWheel();
+            let result = "";
+
+            if (wheel.isStat) {
+                result = Game.generateStat(wheel.type);
+            } else if (wheel.isLinkedTo) {
+                result = `Matches ${wheel.isLinkedTo} Level`;
+            } else {
+                // Pick random from options for the skeleton
+                result = wheel.options[Math.floor(Math.random() * wheel.options.length)];
+            }
+
+            // Save, Update Sheet, and Advance
+            Game.saveResult(result);
+            
+            const statEntry = document.createElement('div');
+            statEntry.className = 'stat-entry';
+            statEntry.innerHTML = `<strong>${wheel.title}:</strong> ${result}`;
+            profileOutput.appendChild(statEntry);
+
+            if (Game.advanceWheel()) {
+                updateUI();
+            } else {
+                wheelTitle.innerText = "Entity Fully Manifested.";
+                spinBtn.style.display = "none";
+            }
+        });
+
+        // Init
+        updateUI();
+    </script>
+</body>
+</html>

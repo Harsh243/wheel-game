@@ -1,0 +1,110 @@
+:root {
+    --bg-dark: #0f172a;
+    --panel-dark: #1e293b;
+    --accent: #38bdf8;
+    --text-main: #f8fafc;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+}
+
+.app-container {
+    display: flex;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+    gap: 2rem;
+    height: 100vh;
+}
+
+.wheel-board {
+    flex: 2;
+    background: var(--panel-dark);
+    border-radius: 16px;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+}
+
+.header-ui {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.token-counter {
+    background: rgba(56, 189, 248, 0.2);
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    color: var(--accent);
+    font-weight: bold;
+}
+
+.canvas-container {
+    position: relative;
+    margin: 2rem 0;
+}
+
+.pointer {
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 2rem;
+    color: var(--accent);
+    z-index: 10;
+}
+
+canvas {
+    border-radius: 50%;
+    background: #334155; /* Placeholder for actual wheel rendering */
+    border: 4px solid var(--accent);
+}
+
+button {
+    padding: 1rem 2rem;
+    font-size: 1.2rem;
+    font-weight: 800;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    text-transform: uppercase;
+}
+
+.primary-btn {
+    background: var(--accent);
+    color: var(--bg-dark);
+}
+
+.secondary-btn {
+    background: transparent;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    margin-left: 1rem;
+}
+
+.hidden { display: none; }
+
+.character-sheet {
+    flex: 1;
+    background: var(--panel-dark);
+    border-radius: 16px;
+    padding: 2rem;
+    overflow-y: auto;
+}
+
+.stat-entry {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 0.8rem;
+    margin-bottom: 0.5rem;
+    border-radius: 6px;
+    border-left: 4px solid var(--accent);
+}
