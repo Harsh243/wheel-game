@@ -5,26 +5,41 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Wheel Game - Character Generator</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 </head>
 <body>
+    <div class="bg-orb bg-orb-left"></div>
+    <div class="bg-orb bg-orb-right"></div>
+    <div class="bg-grid"></div>
+
     <div class="app-container">
         
         <main class="wheel-board">
             <div class="header-ui">
-                <h2 id="wheel-title">Initializing...</h2>
-                <div class="token-counter">Luck Tokens: <span id="token-count">0</span></div>
+                <div>
+                    <p class="eyebrow">Fate Engine</p>
+                    <h2 id="wheel-title">Initializing...</h2>
+                </div>
+                <div class="token-counter">Luck Tokens <span id="token-count">0</span></div>
             </div>
+
+            <p class="wheel-subtitle">Spin the prism wheel. The slice it lands on becomes the next part of your character.</p>
             
             <div class="canvas-container">
                 <div class="pointer">▼</div>
+                <div class="wheel-halo"></div>
                 <canvas id="rouletteCanvas" width="400" height="400"></canvas>
+                <div class="wheel-core core-glass">SPIN</div>
             </div>
             
             <div class="controls">
                 <button id="spin-btn" class="primary-btn">SPIN WHEEL</button>
                 <button id="respin-btn" class="secondary-btn hidden">Use Luck Token to Re-spin</button>
             </div>
+            <p class="spin-note">Each reveal pops up after the wheel settles, then you can move straight to the next step.</p>
         </main>
 
         <aside class="character-sheet">
@@ -43,6 +58,19 @@
         </div>
     </div>
 
+    <div id="result-modal" class="modal-overlay hidden" aria-hidden="true">
+        <div class="modal-content result-modal">
+            <p class="result-badge">Wheel Landed</p>
+            <h2 id="result-wheel-title">Result</h2>
+            <p id="result-value" class="result-value"></p>
+            <p id="result-meta" class="result-meta"></p>
+            <div class="modal-actions">
+                <button id="close-result-btn" class="secondary-btn">Close</button>
+                <button id="advance-result-btn" class="primary-btn">Move Forward</button>
+            </div>
+        </div>
+    </div>
+
     <section class="gallery-section">
         <h2>The Hall of Legends (Saved Characters)</h2>
         <div id="character-gallery" class="gallery-grid"></div>
@@ -52,8 +80,10 @@
         import { Game } from './js/gameState.js';
         import { StatScales } from './js/gameData.js';
 
-        // --- DOM ELEMENT SELECTORS ---
+        const canvas = document.getElementById('rouletteCanvas');
+        const context = canvas.getContext('2d');
         const spinBtn = document.getElementById('spin-btn');
+        const respinBtn = document.getElementById('respin-btn');
         const wheelTitle = document.getElementById('wheel-title');
         const profileOutput = document.getElementById('profile-output');
         const tokenCount = document.getElementById('token-count');
@@ -61,66 +91,323 @@
         const saveCharBtn = document.getElementById('save-character-btn');
         const charNameInput = document.getElementById('character-name-input');
         const gallery = document.getElementById('character-gallery');
+        const resultModal = document.getElementById('result-modal');
+        const resultWheelTitle = document.getElementById('result-wheel-title');
+        const resultValue = document.getElementById('result-value');
+        const resultMeta = document.getElementById('result-meta');
+        const closeResultBtn = document.getElementById('close-result-btn');
+        const advanceResultBtn = document.getElementById('advance-result-btn');
 
-        // --- INTERFACE SYNC FUNCTION ---
+        const SPIN_DURATION = 3000;
+        const STAT_TYPES = ['strength', 'durability', 'speed', 'iq', 'fighting'];
+        let spinning = false;
+        let popupTimer = null;
+
+        function getWheelOptions(wheel) {
+            return Game.getAdaptiveWheelOptions(wheel);
+        }
+
+        function getStatTierIndex(percentage) {
+            return Game.getStatTierIndex(percentage);
+        }
+
+        function getSegmentPalette(count) {
+            return Array.from({ length: count }, (_, index) => {
+                const hue = (240 + index * (260 / Math.max(1, count))) % 360;
+                return {
+                    fill: `hsl(${hue} 78% 56%)`
+                };
+            });
+        }
+
+        function wrapText(text, maxChars) {
+            const words = text.split(' ');
+            const lines = [];
+            let currentLine = '';
+
+            words.forEach((word) => {
+                const nextLine = currentLine ? `${currentLine} ${word}` : word;
+                if (nextLine.length > maxChars && currentLine) {
+                    lines.push(currentLine);
+                    currentLine = word;
+                } else {
+                    currentLine = nextLine;
+                }
+            });
+
+            if (currentLine) {
+                lines.push(currentLine);
+            }
+
+            return lines.slice(0, 2);
+        }
+
+        function renderWheel() {
+            const wheel = Game.getCurrentWheel();
+            const labels = getWheelOptions(wheel);
+            const palette = getSegmentPalette(labels.length);
+            const width = canvas.clientWidth || 400;
+            const height = canvas.clientHeight || 400;
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const radius = Math.min(centerX, centerY) - 8;
+            const segmentAngle = (Math.PI * 2) / labels.length;
+
+            context.clearRect(0, 0, width, height);
+
+            const wheelGradient = context.createRadialGradient(centerX, centerY - 18, radius * 0.15, centerX, centerY, radius);
+            wheelGradient.addColorStop(0, 'rgba(255,255,255,0.18)');
+            wheelGradient.addColorStop(1, 'rgba(5,10,24,0.92)');
+
+            context.beginPath();
+            context.arc(centerX, centerY, radius, 0, Math.PI * 2);
+            context.fillStyle = wheelGradient;
+            context.fill();
+
+            labels.forEach((label, index) => {
+                const startAngle = -Math.PI / 2 + index * segmentAngle;
+                const endAngle = startAngle + segmentAngle;
+                const midAngle = startAngle + segmentAngle / 2;
+
+                context.beginPath();
+                context.moveTo(centerX, centerY);
+                context.arc(centerX, centerY, radius - 10, startAngle, endAngle);
+                context.closePath();
+                context.fillStyle = palette[index].fill;
+                context.fill();
+
+                context.strokeStyle = 'rgba(255,255,255,0.16)';
+                context.lineWidth = 2;
+                context.stroke();
+
+                context.save();
+                context.translate(centerX, centerY);
+                context.rotate(midAngle);
+                context.textAlign = 'center';
+                context.textBaseline = 'middle';
+                context.fillStyle = '#f8fafc';
+                context.shadowColor = 'rgba(15, 23, 42, 0.9)';
+                context.shadowBlur = 10;
+                context.font = '700 14px "Space Grotesk", sans-serif';
+
+                const lines = wrapText(label, 15);
+                lines.forEach((line, lineIndex) => {
+                    context.fillText(line, radius * 0.66, (lineIndex - (lines.length - 1) / 2) * 18);
+                });
+
+                context.restore();
+            });
+
+            context.beginPath();
+            context.arc(centerX, centerY, radius * 0.56, 0, Math.PI * 2);
+            context.fillStyle = 'rgba(6, 12, 27, 0.94)';
+            context.fill();
+            context.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+            context.lineWidth = 4;
+            context.stroke();
+
+            context.beginPath();
+            context.arc(centerX, centerY, radius * 0.2, 0, Math.PI * 2);
+            context.fillStyle = 'rgba(56, 189, 248, 0.16)';
+            context.fill();
+        }
+
+        function statDisplayLabel(statType) {
+            return {
+                strength: 'Strength',
+                durability: 'Durability',
+                speed: 'Speed',
+                iq: 'IQ',
+                fighting: 'Fighting Skills'
+            }[statType] || statType;
+        }
+
+        function tierLabelFromIndex(statType, tierIndex) {
+            return StatScales.labels[statType][tierIndex];
+        }
+
+        function renderStatPanel() {
+            const profile = Game.raceProfile || {};
+            const floorIndex = profile.floorTierIndex ?? 0;
+            const archetype = profile.archetype || 'Unknown';
+            const flavor = profile.flavor || '';
+
+            profileOutput.innerHTML = `
+                <div class="race-summary card-surface">
+                    <p class="card-label">Current Race Model</p>
+                    <h3>${Game.raceName || 'Unselected'}</h3>
+                    <p class="card-copy">${archetype}${flavor ? ` - ${flavor}` : ''}</p>
+                    <p class="card-copy accent-copy">Stat floor starts at ${StatScales.tiers[floorIndex].name} (${StatScales.tiers[floorIndex].range}).</p>
+                </div>
+                <div class="stat-ladder">
+                    ${STAT_TYPES.map((statType) => {
+                        const statFloor = Game.getStatFloorIndex(statType);
+                        const allowedRanges = Game.getStatRollRange(statType).join(' / ');
+                        return `
+                            <div class="stat-ladder-row ${statFloor >= 5 ? 'stat-ladder-row-high' : ''}">
+                                <div class="stat-row-body">
+                                    <p class="card-label">${statDisplayLabel(statType)}</p>
+                                    <h4>${tierLabelFromIndex(statType, statFloor)} and above</h4>
+                                    <div class="tier-strip">
+                                        ${StatScales.tiers.map((tier, tierIndex) => {
+                                            const locked = tierIndex < statFloor;
+                                            return `<span class="tier-chip ${locked ? 'tier-chip-locked' : 'tier-chip-unlocked'}">${tier.name}</span>`;
+                                        }).join('')}
+                                    </div>
+                                </div>
+                                <div class="stat-floor-pill">${allowedRanges}</div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function fitCanvas() {
+            const displaySize = Math.min(420, Math.max(320, Math.floor(window.innerWidth * 0.86)));
+            const deviceScale = window.devicePixelRatio || 1;
+
+            canvas.style.width = `${displaySize}px`;
+            canvas.style.height = `${displaySize}px`;
+            canvas.width = Math.floor(displaySize * deviceScale);
+            canvas.height = Math.floor(displaySize * deviceScale);
+            context.setTransform(deviceScale, 0, 0, deviceScale, 0, 0);
+            renderWheel();
+        }
+
         function updateUI() {
             const currentWheel = Game.getCurrentWheel();
             wheelTitle.innerText = `Step ${currentWheel.id}/18: ${currentWheel.title}`;
             tokenCount.innerText = Game.luckTokens;
+            respinBtn.classList.toggle('hidden', Game.luckTokens === 0);
+            renderWheel();
+            if (Game.raceName) {
+                renderStatPanel();
+            }
         }
 
-        // --- SPIN PHYSICS & ANIMATION ENGINE ---
-        spinBtn.addEventListener('click', () => {
+        function showResultPopup(wheel, resultText, optionLabel) {
+            resultWheelTitle.innerText = wheel.title;
+            resultValue.innerText = resultText;
+            resultMeta.innerText = optionLabel ? `Landed on ${optionLabel}.` : 'The wheel has settled.';
+            resultModal.classList.remove('hidden');
+            resultModal.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeResultPopup() {
+            resultModal.classList.add('hidden');
+            resultModal.setAttribute('aria-hidden', 'true');
+        }
+
+        function revealWheelResult(wheel, result, selectedLabel) {
+            Game.saveResult(result);
+
+            const statEntry = document.createElement('div');
+            statEntry.className = 'stat-entry fade-in';
+            const resultText = typeof result === 'object' && result !== null ? result.label : result;
+            statEntry.innerHTML = `<strong>${wheel.title}:</strong> ${resultText}`;
+            profileOutput.appendChild(statEntry);
+
+            const popupText = typeof result === 'object' && result !== null ? `${result.label} (${result.percentage}%)` : resultText;
+            showResultPopup(wheel, popupText, selectedLabel);
+            spinning = false;
             spinBtn.disabled = true;
-            spinBtn.innerText = "Spinning...";
-            
-            // 1. Visually spin the canvas container via a clean CSS cubic transition
-            const canvas = document.getElementById('rouletteCanvas');
-            canvas.style.transition = "transform 3s cubic-bezier(0.25, 0.1, 0.25, 1)";
-            
-            // Generate random degree calculation ensuring a minimum of 5 spins
-            const targetRotation = Math.floor(Math.random() * 3600) + 1800;
-            canvas.style.transform = `rotate(${targetRotation}deg)`;
+            spinBtn.innerText = 'SPIN WHEEL';
+        }
 
-            // 2. Evaluate results synchronously when the physical spin rotation stops
-            setTimeout(() => {
-                const wheel = Game.getCurrentWheel();
-                let result = "";
+        function startSpin(useToken = false) {
+            if (spinning || !resultModal.classList.contains('hidden') || !namingModal.classList.contains('hidden')) {
+                return;
+            }
 
-                if (wheel.isStat) {
-                    result = Game.generateStat(wheel.type);
-                } else if (wheel.isLinkedTo) {
-                    result = `Matches ${wheel.isLinkedTo} Level`;
-                } else {
-                    result = wheel.options[Math.floor(Math.random() * wheel.options.length)];
-                }
+            if (useToken && !Game.useLuckToken()) {
+                updateUI();
+                return;
+            }
 
-                // Save results inside state and append element with layout fade animation
-                Game.saveResult(result);
-                const statEntry = document.createElement('div');
-                statEntry.className = 'stat-entry fade-in';
-                statEntry.innerHTML = `<strong>${wheel.title}:</strong> ${result}`;
-                profileOutput.appendChild(statEntry);
+            spinning = true;
+            spinBtn.disabled = true;
+            spinBtn.innerText = 'Spinning...';
+            closeResultPopup();
 
-                // Advance cycle or conclude generation loop
-                if (Game.advanceWheel()) {
-                    updateUI();
-                    spinBtn.disabled = false;
-                    spinBtn.innerText = "SPIN WHEEL";
-                    canvas.style.transition = "none"; 
-                    canvas.style.transform = "rotate(0deg)";
-                } else {
-                    triggerGameEndSequence();
-                }
-            }, 3000); 
+            const wheel = Game.getCurrentWheel();
+            const labels = getWheelOptions(wheel);
+            const selectedIndex = Math.floor(Math.random() * labels.length);
+            const selectedLabel = labels[selectedIndex];
+            let result = '';
+
+            if (wheel.isStat) {
+                const percentage = Math.floor(Math.random() * 101);
+                const statResult = Game.generateStat(wheel.type, percentage);
+                const statLabel = tierLabelFromIndex(wheel.type, statResult.tierIndex);
+                result = statResult;
+
+                const segmentCount = labels.length;
+                const spins = 6 + Math.floor(Math.random() * 4);
+                const landingRotation = 360 - ((statResult.tierIndex + 0.5) * 360 / segmentCount);
+                canvas.style.transition = `transform ${SPIN_DURATION}ms cubic-bezier(0.12, 0.78, 0.17, 1)`;
+                canvas.style.transform = `rotate(${(spins * 360) + landingRotation}deg)`;
+
+                clearTimeout(popupTimer);
+                popupTimer = setTimeout(() => revealWheelResult(wheel, result, statLabel), SPIN_DURATION);
+                return;
+            }
+
+            if (wheel.isLinkedTo) {
+                result = `${wheel.isLinkedTo}: ${selectedLabel}`;
+            } else {
+                result = selectedLabel;
+            }
+
+            const segmentCount = labels.length;
+            const spins = 6 + Math.floor(Math.random() * 4);
+            const landingRotation = 360 - ((selectedIndex + 0.5) * 360 / segmentCount);
+            canvas.style.transition = `transform ${SPIN_DURATION}ms cubic-bezier(0.12, 0.78, 0.17, 1)`;
+            canvas.style.transform = `rotate(${(spins * 360) + landingRotation}deg)`;
+
+            clearTimeout(popupTimer);
+            popupTimer = setTimeout(() => revealWheelResult(wheel, result, selectedLabel), SPIN_DURATION);
+        }
+
+        spinBtn.addEventListener('click', () => startSpin(false));
+        respinBtn.addEventListener('click', () => startSpin(true));
+
+        closeResultBtn.addEventListener('click', () => {
+            closeResultPopup();
+            pendingAdvance();
         });
 
-        // --- CONCLUDING MANIFESTATION SEQUENCE ---
+        advanceResultBtn.addEventListener('click', () => {
+            closeResultPopup();
+            pendingAdvance();
+        });
+
+        function pendingAdvance() {
+            const previousWheel = Game.getCurrentWheel();
+
+            if (previousWheel.title === 'Race') {
+                const raceResult = Game.characterProfile['Race'];
+                Game.setRaceProfile(raceResult?.label || raceResult || 'Human');
+                renderStatPanel();
+            }
+
+            if (Game.advanceWheel()) {
+                canvas.style.transition = 'none';
+                canvas.style.transform = 'rotate(0deg)';
+                updateUI();
+                spinBtn.disabled = false;
+                spinning = false;
+                spinBtn.innerText = 'SPIN WHEEL';
+            } else {
+                triggerGameEndSequence();
+            }
+        }
+
         function triggerGameEndSequence() {
-            wheelTitle.innerText = "Entity Fully Manifested.";
-            spinBtn.style.display = "none";
-            
-            // Trigger multi-colored visual particle explosion
+            wheelTitle.innerText = 'Entity Fully Manifested.';
+            spinBtn.style.display = 'none';
+            respinBtn.style.display = 'none';
+
             confetti({
                 particleCount: 150,
                 spread: 80,
@@ -128,17 +415,15 @@
                 colors: ['#38bdf8', '#ffffff', '#1e293b']
             });
 
-            // Bring forward the character naming prompt window after a dramatic beat
             setTimeout(() => {
                 namingModal.classList.remove('hidden');
                 charNameInput.focus();
             }, 1500);
         }
 
-        // --- STORAGE CONTROLLERS ---
         saveCharBtn.addEventListener('click', () => {
-            const charName = charNameInput.value.trim() || "Unknown Entity";
-            
+            const charName = charNameInput.value.trim() || 'Unknown Entity';
+
             const finalCharacter = {
                 id: Date.now(),
                 name: charName,
@@ -146,39 +431,37 @@
                 stats: Game.characterProfile
             };
 
-            // Write straight to device-level local storage string array
             let history = JSON.parse(localStorage.getItem('wheelGameHistory')) || [];
             history.push(finalCharacter);
             localStorage.setItem('wheelGameHistory', JSON.stringify(history));
 
-            // Clean inputs, reset state visibility, refresh UI listings
-            charNameInput.value = "";
+            charNameInput.value = '';
             namingModal.classList.add('hidden');
             renderGallery();
         });
 
         function renderGallery() {
-            gallery.innerHTML = "";
+            gallery.innerHTML = '';
             const history = JSON.parse(localStorage.getItem('wheelGameHistory')) || [];
-            
-            // Reverse chronological formatting to list fresh profiles up top
-            history.reverse().forEach(char => { 
+
+            history.reverse().forEach(char => {
                 const card = document.createElement('div');
                 card.className = 'character-card fade-in';
                 card.innerHTML = `
                     <h3 style="color: #38bdf8; margin-top: 0;">${char.name}</h3>
                     <p style="font-size: 0.8rem; color: #94a3b8;">Created: ${char.date}</p>
                     <hr style="border-color: #334155; margin: 0.5rem 0;">
-                    <p style="margin: 0.3rem 0;"><strong>Race:</strong> ${char.stats["Race"] || "N/A"}</p>
-                    <p style="margin: 0.3rem 0;"><strong>Apex Force:</strong> ${char.stats["Apex Forces"] || "None"}</p>
+                    <p style="margin: 0.3rem 0;"><strong>Race:</strong> ${char.stats['Race'] || 'N/A'}</p>
+                    <p style="margin: 0.3rem 0;"><strong>Apex Force:</strong> ${char.stats['Apex Forces'] || 'None'}</p>
                 `;
                 gallery.appendChild(card);
             });
         }
 
-        // Run baseline setup routines on document mount
         renderGallery();
+        fitCanvas();
         updateUI();
+        window.addEventListener('resize', fitCanvas);
     </script>
 </body>
 </html>
