@@ -5,12 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Wheel Game - Character Generator</title>
     <link rel="stylesheet" href="style.css">
+    <!-- Change these fonts, or replace them entirely, to restyle the whole game. -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 </head>
 <body>
+    <!-- Background visuals live here. Swap, remove, or add layers without touching game logic. -->
     <div class="bg-orb bg-orb-left"></div>
     <div class="bg-orb bg-orb-right"></div>
     <div class="bg-grid"></div>
@@ -18,6 +20,7 @@
     <div class="app-container">
         
         <main class="wheel-board">
+            <!-- Main wheel screen: edit labels, copy, and layout here. -->
             <div class="header-ui">
                 <div>
                     <p class="eyebrow">Fate Engine</p>
@@ -28,13 +31,15 @@
 
             <p class="wheel-subtitle">Spin the prism wheel. The slice it lands on becomes the next part of your character.</p>
             
+            <!-- Wheel drawing and center art: this is where the wheel size/appearance is controlled. -->
             <div class="canvas-container">
                 <div class="pointer">▼</div>
                 <div class="wheel-halo"></div>
-                <canvas id="rouletteCanvas" width="400" height="400"></canvas>
+                <canvas id="rouletteCanvas" width="650" height="650"></canvas>
                 <div class="wheel-core core-glass">SPIN</div>
             </div>
             
+            <!-- Button labels and flow actions can be changed here. -->
             <div class="controls">
                 <button id="spin-btn" class="primary-btn">SPIN WHEEL</button>
                 <button id="respin-btn" class="secondary-btn hidden">Use Luck Token to Re-spin</button>
@@ -43,12 +48,14 @@
         </main>
 
         <aside class="character-sheet">
+            <!-- The manifested profile panel is rendered here. Add or remove fields in the script. -->
             <h3>Manifested Profile</h3>
             <div id="profile-output" class="profile-grid"></div>
         </aside>
 
     </div>
 
+    <!-- Character naming and result popups are separate on purpose so you can redesign either one independently. -->
     <div id="naming-modal" class="modal-overlay hidden">
         <div class="modal-content">
             <h2>Entity Manifested!</h2>
@@ -72,10 +79,12 @@
     </div>
 
     <section class="gallery-section">
+        <!-- Saved character history lives here. Change the card content in the script if you want more details. -->
         <h2>The Hall of Legends (Saved Characters)</h2>
         <div id="character-gallery" class="gallery-grid"></div>
     </section>
 
+    <!-- Everything below is the editable game loop. Move it into a separate file later if you want a cleaner split. -->
     <script type="module">
         import { Game } from './js/gameState.js';
         import { StatScales } from './js/gameData.js';
@@ -104,6 +113,7 @@
         let popupTimer = null;
         let nextSpinTimer = null;
 
+        // Rename these labels if you want different stat names in the UI.
         const STAT_TITLE_MAP = {
             strength: 'Strength',
             durability: 'Durability',
@@ -112,14 +122,17 @@
             fighting: 'Fighting Skills'
         };
 
+        // Wheel options come from gameState.js; edit that file to change the actual content pools.
         function getWheelOptions(wheel) {
             return Game.getAdaptiveWheelOptions(wheel);
         }
 
+        // Stat tiers are mapped in gameData.js. Change the thresholds there if you want different roll behavior.
         function getStatTierIndex(percentage) {
             return Game.getStatTierIndex(percentage);
         }
 
+        // Edit this palette if you want a different wheel color style.
         function getSegmentPalette(count) {
             return Array.from({ length: count }, (_, index) => {
                 const hue = (240 + index * (260 / Math.max(1, count))) % 360;
@@ -129,6 +142,7 @@
             });
         }
 
+        // Adjust wrapping here if you want longer labels to behave differently on the wheel.
         function wrapText(text, maxChars) {
             const words = text.split(' ');
             const lines = [];
@@ -151,6 +165,7 @@
             return lines.slice(0, 2);
         }
 
+        // This is the wheel renderer. Change size, colors, center art, or text styling here.
         function renderWheel() {
             const wheel = Game.getCurrentWheel();
             const labels = getWheelOptions(wheel);
@@ -197,11 +212,11 @@
                 context.fillStyle = '#f8fafc';
                 context.shadowColor = 'rgba(15, 23, 42, 0.9)';
                 context.shadowBlur = 10;
-                context.font = '700 12px "Space Grotesk", sans-serif';
+                context.font = '700 20px "Space Grotesk", sans-serif';
 
                 const lines = wrapText(label, 15);
                 lines.forEach((line, lineIndex) => {
-                    context.fillText(line, radius * 0.7, (lineIndex - (lines.length - 1) / 2) * 18);
+                    context.fillText(line, radius * 0.75, (lineIndex - (lines.length - 1) / 2) * 26);
                 });
 
                 context.restore();
@@ -221,14 +236,17 @@
             context.fill();
         }
 
+        // Add/remove stat labels shown in the profile card here.
         function statDisplayLabel(statType) {
             return STAT_TITLE_MAP[statType] || statType;
         }
 
+        // Change the stat tier text source here if you want different names for each tier.
         function tierLabelFromIndex(statType, tierIndex) {
             return StatScales.labels[statType][tierIndex];
         }
 
+        // If you want custom rendering for profile values, update this helper first.
         function getProfileValue(result) {
             if (result && typeof result === 'object') {
                 return result.label || 'Unknown';
@@ -237,6 +255,7 @@
             return result || 'Pending';
         }
 
+        // The manifested profile panel is assembled here. Add or remove blocks if you want more visible fields.
         function renderStatPanel() {
             const profile = Game.raceProfile || {};
             const archetype = profile.archetype || 'Unknown';
@@ -267,6 +286,7 @@
             `;
         }
 
+        // This controls canvas sizing. Change it if you want a larger or smaller wheel by default.
         function fitCanvas() {
             const containerWidth = canvas.parentElement?.clientWidth || 420;
             const displaySize = Math.min(1000, Math.max(360, Math.floor(containerWidth - 10)));
@@ -280,6 +300,7 @@
             renderWheel();
         }
 
+        // Central UI refresh point. Use this when you add new controls or counters.
         function updateUI() {
             const currentWheel = Game.getCurrentWheel();
             wheelTitle.innerText = `Step ${currentWheel.id}/18: ${currentWheel.title}`;
@@ -291,6 +312,7 @@
             }
         }
 
+        // Result popup copy and action buttons are controlled here.
         function showResultPopup(wheel, resultText, optionLabel) {
             resultWheelTitle.innerText = wheel.title;
             resultValue.innerText = resultText;
@@ -304,6 +326,7 @@
             resultModal.setAttribute('aria-hidden', 'true');
         }
 
+        // Auto-spin timing is managed here. Change the delay or disable it if you want manual progression.
         function clearNextSpinTimer() {
             if (nextSpinTimer) {
                 clearTimeout(nextSpinTimer);
@@ -311,6 +334,7 @@
             }
         }
 
+        // This is where a wheel landing becomes a saved profile entry. Add extra saved fields here if needed.
         function revealWheelResult(wheel, result, selectedLabel) {
             Game.saveResult(result);
 
@@ -327,6 +351,7 @@
             spinBtn.innerText = 'SPIN WHEEL';
         }
 
+        // Main spin logic. Edit this if you want different timing, spin counts, or result rules.
         function startSpin(useToken = false) {
             if (spinning || !resultModal.classList.contains('hidden') || !namingModal.classList.contains('hidden')) {
                 return;
@@ -381,6 +406,7 @@
             popupTimer = setTimeout(() => revealWheelResult(wheel, result, selectedLabel), SPIN_DURATION);
         }
 
+        // Primary user actions live here.
         spinBtn.addEventListener('click', () => startSpin(false));
         respinBtn.addEventListener('click', () => startSpin(true));
 
@@ -397,6 +423,7 @@
             queueAdvanceAndAutoSpin();
         });
 
+        // Wheel progression and race setup are handled here. Add special-case step logic here if you need it.
         function queueAdvanceAndAutoSpin() {
             clearNextSpinTimer();
 
@@ -425,6 +452,7 @@
             }
         }
 
+        // End-of-run behavior, confetti, and naming flow are controlled here.
         function triggerGameEndSequence() {
             wheelTitle.innerText = 'Entity Fully Manifested.';
             spinBtn.style.display = 'none';
@@ -443,6 +471,7 @@
             }, 1500);
         }
 
+        // Persisted gallery cards are created here. Change the visible summary fields if you want a different history layout.
         saveCharBtn.addEventListener('click', () => {
             const charName = charNameInput.value.trim() || 'Unknown Entity';
 
@@ -462,6 +491,7 @@
             renderGallery();
         });
 
+        // Gallery card rendering lives here.
         function renderGallery() {
             gallery.innerHTML = '';
             const history = JSON.parse(localStorage.getItem('wheelGameHistory')) || [];

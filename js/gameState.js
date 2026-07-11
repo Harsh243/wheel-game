@@ -5,6 +5,7 @@ function uniqueList(values) {
     return [...new Set(values.filter(Boolean))];
 }
 
+// This file owns the gameplay rules. Keep data edits in gameData.js when possible.
 class GameEngine {
     constructor() {
         this.currentWheelIndex = 0;
@@ -18,6 +19,7 @@ class GameEngine {
         return WheelSequence[this.currentWheelIndex];
     }
 
+    // Add or rename race families here if you want the adaptive wheel content to branch differently.
     getRaceFamily(raceName) {
         const raceFamilies = {
             celestial: ['Angel', 'Celestial', 'Seraphim', 'Godborn', 'God Race', 'Astral Warden'],
@@ -44,6 +46,7 @@ class GameEngine {
         return 'mortal';
     }
 
+    // These pools are the editable content hooks for race-specific flavor and wheel entries.
     buildAdaptivePools(raceName) {
         const profile = getRaceProfile(raceName);
         const family = this.getRaceFamily(raceName);
@@ -164,6 +167,7 @@ class GameEngine {
 
         const template = familyPools[family] || familyPools.mortal;
 
+        // uniqueList keeps custom additions from repeating when pools are merged together.
         return {
             mutation: uniqueList([`${signature} Mutation`, ...template.mutation, ...WheelPools.mutation]),
             racePower: uniqueList([`${signature} Adaptation`, ...template.racePower, ...WheelPools.racePower]),
@@ -177,6 +181,7 @@ class GameEngine {
         };
     }
 
+    // This decides what each wheel actually spins through.
     getAdaptiveWheelOptions(wheel) {
         const raceName = this.raceName || this.characterProfile.Race || 'Human';
         const scenario = this.buildAdaptivePools(raceName);
@@ -232,6 +237,7 @@ class GameEngine {
         return wheel.options || ['Unknown'];
     }
 
+    // Change these thresholds if you want different stat tier cutoffs.
     getStatTierIndex(percentage) {
         if (percentage <= 5) return 0;
         if (percentage <= 15) return 1;
@@ -247,22 +253,26 @@ class GameEngine {
         return 11;
     }
 
+    // Set the race once the race wheel resolves. This changes later stat floors and flavor.
     setRaceProfile(raceName) {
         this.raceName = raceName;
         this.raceProfile = getRaceProfile(raceName);
     }
 
+    // Floors and biases come from the selected race profile.
     getStatFloorIndex(statType) {
         const baseFloor = this.raceProfile?.floorTierIndex ?? 0;
         const statBias = this.raceProfile?.statBiases?.[statType] ?? 0;
         return Math.min(11, Math.max(0, baseFloor + statBias));
     }
 
+    // Used when you want to preview what tiers are possible before rolling.
     getStatRollRange(statType) {
         const floorIndex = this.getStatFloorIndex(statType);
         return StatScales.tiers.slice(floorIndex).map((tier) => tier.range);
     }
 
+    // This is the actual stat roll resolver. Adjust it if you want different luck or tier logic.
     generateStat(statType, percentage = Math.floor(Math.random() * 101)) {
         const floorIndex = this.getStatFloorIndex(statType);
         const tierIndex = Math.max(this.getStatTierIndex(percentage), floorIndex);
@@ -283,11 +293,13 @@ class GameEngine {
         };
     }
 
+    // Every wheel result gets written here. Add extra stored fields if you want a richer saved profile.
     saveResult(result) {
         const wheel = this.getCurrentWheel();
         this.characterProfile[wheel.title] = result;
     }
 
+    // The wheel order is defined in gameData.js; this just advances through it.
     advanceWheel() {
         if (this.currentWheelIndex < WheelSequence.length - 1) {
             this.currentWheelIndex++;
@@ -296,6 +308,7 @@ class GameEngine {
         return false; // Game over, profile complete
     }
 
+    // Luck tokens are a simple shared resource; change this if you want a different token mechanic.
     useLuckToken() {
         if (this.luckTokens > 0) {
             this.luckTokens--;

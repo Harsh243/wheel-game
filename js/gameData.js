@@ -1,5 +1,6 @@
 // js/gameData.js
 
+// Edit these tier names and ranges if you want a different stat curve or tier language.
 export const StatScales = {
     tiers: [
         { name: "Tier 1", range: "0-5%" },
@@ -24,6 +25,7 @@ export const StatScales = {
     }
 };
 
+// These are the source pools for each wheel. Add or remove entries here to change the spin content.
 export const WheelPools = {
     race: [
         "Human", "Elf", "Dwarf", "Orc", "Goblin", "Vampire", "Werewolf", "Demon", "Angel", "Dragonkin",
@@ -81,6 +83,7 @@ export const WheelPools = {
     ]
 };
 
+// WheelSequence controls the order of the game. Change titles, insert steps, or mark new stat wheels here.
 export const WheelSequence = [
     { id: 1, title: "Race", options: WheelPools.race },
     { id: 2, title: "Mutation & Divine Possession", options: WheelPools.mutation },
@@ -102,6 +105,7 @@ export const WheelSequence = [
     { id: 18, title: "Title", options: WheelPools.title }
 ];
 
+// RaceProfiles controls the stat floor, stat bias, archetype text, and flavor text for each race.
 export const RaceProfiles = {
     Human: { floorTierIndex: 0, statBiases: {}, archetype: "Baseline Mortal", flavor: "Balanced but fragile." },
     Elf: { floorTierIndex: 2, statBiases: { iq: 1, speed: 1 }, archetype: "Arcane Noble", flavor: "Fast mind, elegant body." },
@@ -144,6 +148,7 @@ export const RaceProfiles = {
     "Abyssal Noble": { floorTierIndex: 6, statBiases: { fighting: 1, iq: 1, durability: 1 }, archetype: "Deep Court", flavor: "Elegant menace from below." }
 };
 
+// Use this helper to define a new race profile without touching the game loop.
 export function getRaceProfile(raceName) {
     return RaceProfiles[raceName] || {
         floorTierIndex: 0,
