@@ -1,0 +1,50 @@
+{
+  "_help": "minScore for each rank. Re-tune with `npm run calibrate`, which simulates 20,000 runs and prints cut-offs that hit the target shares.",
+  "ranks": [
+    {
+      "rank": "F",
+      "minScore": 0,
+      "target": 0.12
+    },
+    {
+      "rank": "E",
+      "minScore": 23,
+      "target": 0.15
+    },
+    {
+      "rank": "D",
+      "minScore": 30,
+      "target": 0.18
+    },
+    {
+      "rank": "C",
+      "minScore": 38,
+      "target": 0.18
+    },
+    {
+      "rank": "B",
+      "minScore": 46,
+      "target": 0.15
+    },
+    {
+      "rank": "A",
+      "minScore": 55,
+      "target": 0.12
+    },
+    {
+      "rank": "S",
+      "minScore": 77,
+      "target": 0.065
+    },
+    {
+      "rank": "SS",
+      "minScore": 86,
+      "target": 0.025
+    },
+    {
+      "rank": "SSS",
+      "minScore": 93,
+      "target": 0.01
+    }
+  ]
+}

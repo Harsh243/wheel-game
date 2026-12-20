@@ -1,0 +1,294 @@
+{
+  "_help": "Rules are checked after every accepted spin. Each rule fires at most once, the first time its 'when' is true. 'chance' (0-1) is rolled once at that moment. Conditions: tag, done, unlocked, stat+atLeast/atMost (final tier), tier+atLeast (a wheel's result tier), value+atLeast (Takeover %), momentumAtLeast, projectedRankAtLeast, all, any, not. Actions: unlock (wheel id), addTag, shards.",
+  "rules": [
+    {
+      "id": "underdog-fate-check",
+      "when": {
+        "all": [
+          {
+            "done": "race"
+          },
+          {
+            "tag": "underdog"
+          }
+        ]
+      },
+      "then": [
+        {
+          "unlock": "fateCheck"
+        }
+      ],
+      "reason": "Underdog blood: fate decides if you were born gifted."
+    },
+    {
+      "id": "race-power",
+      "when": {
+        "all": [
+          {
+            "done": "backstory"
+          },
+          {
+            "not": {
+              "tag": "race:Human"
+            }
+          }
+        ]
+      },
+      "then": [
+        {
+          "unlock": "racePower"
+        }
+      ],
+      "reason": "Your kind may carry an inborn power (50% chance).",
+      "chance": 0.5
+    },
+    {
+      "id": "mutation-from-backstory",
+      "when": {
+        "tag": "opensMutation"
+      },
+      "then": [
+        {
+          "unlock": "mutation"
+        }
+      ],
+      "reason": "Your past left something unnatural in your blood."
+    },
+    {
+      "id": "mutation-from-family",
+      "when": {
+        "all": [
+          {
+            "done": "backstory"
+          },
+          {
+            "any": [
+              {
+                "tag": "family:shadow"
+              },
+              {
+                "tag": "family:void"
+              },
+              {
+                "tag": "family:infernal"
+              }
+            ]
+          }
+        ]
+      },
+      "then": [
+        {
+          "unlock": "mutation"
+        }
+      ],
+      "reason": "Dark bloodlines rarely stay pure."
+    },
+    {
+      "id": "strange-blood",
+      "when": {
+        "all": [
+          {
+            "done": "backstory"
+          },
+          {
+            "not": {
+              "unlocked": "mutation"
+            }
+          }
+        ]
+      },
+      "chance": 0.15,
+      "then": [
+        {
+          "unlock": "mutation"
+        }
+      ],
+      "reason": "Strange blood stirs (15% chance)."
+    },
+    {
+      "id": "possession",
+      "when": {
+        "tag": "possessed"
+      },
+      "then": [
+        {
+          "unlock": "possession"
+        }
+      ],
+      "reason": "Something divine has taken an interest in you."
+    },
+    {
+      "id": "takeover",
+      "when": {
+        "any": [
+          {
+            "done": "mutation"
+          },
+          {
+            "done": "possession"
+          }
+        ]
+      },
+      "then": [
+        {
+          "unlock": "takeover"
+        }
+      ],
+      "reason": "Now: how much of you is left?"
+    },
+    {
+      "id": "possessed-titles",
+      "when": {
+        "value": "takeover",
+        "atLeast": 80
+      },
+      "then": [
+        {
+          "addTag": "possessed80"
+        }
+      ],
+      "reason": "The other one is mostly in charge now. New titles open up."
+    },
+    {
+      "id": "awakening",
+      "when": {
+        "all": [
+          {
+            "tag": "noobie"
+          },
+          {
+            "done": "fighting"
+          }
+        ]
+      },
+      "then": [
+        {
+          "unlock": "awakening"
+        }
+      ],
+      "reason": "Every Noobie gets one shot at awakening."
+    },
+    {
+      "id": "evolved-race-power",
+      "when": {
+        "tag": "evolved"
+      },
+      "then": [
+        {
+          "unlock": "racePower"
+        }
+      ],
+      "reason": "Your evolved form awakens a new race power."
+    },
+    {
+      "id": "weapon-mastery",
+      "when": {
+        "all": [
+          {
+            "done": "weapon"
+          },
+          {
+            "stat": "fighting",
+            "atLeast": 5
+          }
+        ]
+      },
+      "then": [
+        {
+          "unlock": "weaponMastery"
+        }
+      ],
+      "reason": "Fighting Skill is Combatant or higher: you can master your weapon."
+    },
+    {
+      "id": "enchantment",
+      "when": {
+        "tier": "weaponMastery",
+        "atLeast": 6
+      },
+      "then": [
+        {
+          "unlock": "enchantment"
+        }
+      ],
+      "reason": "Weapon Mastery is Martialist or higher: your weapon answers you."
+    },
+    {
+      "id": "extra-power",
+      "when": {
+        "all": [
+          {
+            "done": "weapon"
+          },
+          {
+            "any": [
+              {
+                "stat": "iq",
+                "atLeast": 7
+              },
+              {
+                "tag": "grantsPower"
+              }
+            ]
+          }
+        ]
+      },
+      "then": [
+        {
+          "unlock": "extraPower"
+        }
+      ],
+      "reason": "A Strategist-level mind or a strange gift opens an extra power."
+    },
+    {
+      "id": "power-mastery",
+      "when": {
+        "all": [
+          {
+            "done": "extraPower"
+          },
+          {
+            "stat": "iq",
+            "atLeast": 5
+          }
+        ]
+      },
+      "then": [
+        {
+          "unlock": "powerMastery"
+        }
+      ],
+      "reason": "IQ is Scholar or higher: you can learn to control your power."
+    },
+    {
+      "id": "apex",
+      "when": {
+        "all": [
+          {
+            "done": "weakness"
+          },
+          {
+            "any": [
+              {
+                "projectedRankAtLeast": "A"
+              },
+              {
+                "momentumAtLeast": 7
+              },
+              {
+                "tag": "godTier"
+              }
+            ]
+          }
+        ]
+      },
+      "then": [
+        {
+          "unlock": "apex"
+        }
+      ],
+      "reason": "Your legend is big enough to call the 18th spin (65% chance).",
+      "chance": 0.65
+    }
+  ]
+}

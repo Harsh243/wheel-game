@@ -1,0 +1,44 @@
+{
+  "maxSpins": 18,
+  "bonusSlots": 7,
+  "slices": { "min": 12, "max": 16 },
+  "rarityWeights": { "common": 50, "rare": 28, "epic": 14, "legendary": 6, "mythic": 2 },
+  "rarityPoints": { "common": 0, "rare": 2, "epic": 4, "legendary": 7, "mythic": 12 },
+  "momentum": {
+    "max": 8,
+    "boostPerPoint": { "epic": 0.1, "legendary": 0.2, "mythic": 0.35 },
+    "mythicMinMomentum": 4
+  },
+  "familyBoost": 3,
+  "statWeights": {
+    "normal": [8, 10, 11, 11, 11, 10, 10, 9, 8, 6, 4, 2],
+    "noobie": [22, 20, 16, 12, 9, 7, 5, 4, 2.5, 1.5, 0.7, 0.3]
+  },
+  "masterySpread": 2,
+  "fateShards": {
+    "highTier": { "fromTier": 9, "toTier": 11, "amount": 1 },
+    "topTier": { "tier": 12, "amount": 2 },
+    "underdogGrit": { "maxTier": 3, "amount": 1 },
+    "cursedOrJoke": 1,
+    "respinCost": { "core": 1, "bonus": 2 }
+  },
+  "undoPoints": {
+    "max": 6,
+    "rewindCost": 2,
+    "rewindsPerRun": 1,
+    "rewardByRank": { "S": 1, "SS": 2, "SSS": 3 },
+    "underdogLegendBonus": 2,
+    "rewindPenalty": 1
+  },
+  "awakening": {
+    "baseChance": 0.1,
+    "perLowStat": 0.04,
+    "lowStatMaxTier": 3,
+    "backstoryBonus": 0.1,
+    "backstoryTag": "awakeningBoost",
+    "devourFloorBonus": 3,
+    "evolutionStatBonus": 2
+  },
+  "scoring": { "apexPoints": 15, "masteryFromTier": 7 },
+  "spinDurationMs": 3200
+}

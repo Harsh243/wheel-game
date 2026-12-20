@@ -1,0 +1,26 @@
+{
+  "_help": "Wheels run in this order. kind: core (always) or bonus (only when a rule in rules.json unlocks it). priority decides which bonus wheel keeps its slot when the 7 bonus slots are full. reserved: uses the 18th slot instead of a bonus slot. type: race | pool | stat | fateCheck | takeover | awakening | mastery.",
+  "wheels": [
+    { "id": "race", "title": "Race", "kind": "core", "phase": "origin", "type": "race", "blurb": "Your bloodline sets the floor for every stat." },
+    { "id": "fateCheck", "title": "Fate Check", "kind": "bonus", "priority": 95, "phase": "origin", "type": "fateCheck", "blurb": "Underdog blood. Born gifted, or a Noobie with a long road ahead?" },
+    { "id": "backstory", "title": "Backstory", "kind": "core", "phase": "origin", "type": "pool", "pool": "backstory", "blurb": "Where you came from, and what it left you with." },
+    { "id": "racePower", "title": "Race Power", "kind": "bonus", "priority": 50, "phase": "origin", "type": "pool", "pool": "racePower", "blurb": "An inborn gift of your kind. Or an inborn problem." },
+    { "id": "mutation", "title": "Mutation", "kind": "bonus", "priority": 60, "phase": "origin", "type": "pool", "pool": "mutation", "scaleByTakeover": true, "blurb": "Something else is growing inside you." },
+    { "id": "possession", "title": "Divine Possession", "kind": "bonus", "priority": 70, "phase": "origin", "type": "pool", "pool": "possession", "scaleByTakeover": true, "blurb": "A divine force has moved in. Which one?" },
+    { "id": "takeover", "title": "Takeover %", "kind": "bonus", "priority": 65, "phase": "origin", "type": "takeover", "blurb": "How much of you is still you? Higher takeover means stronger mutation effects." },
+    { "id": "strength", "title": "Strength", "kind": "core", "phase": "body", "type": "stat", "stat": "strength", "blurb": "Raw physical power." },
+    { "id": "durability", "title": "Durability", "kind": "core", "phase": "body", "type": "stat", "stat": "durability", "blurb": "How much punishment you can take." },
+    { "id": "speed", "title": "Speed", "kind": "core", "phase": "body", "type": "stat", "stat": "speed", "blurb": "How fast you move and react." },
+    { "id": "iq", "title": "IQ", "kind": "core", "phase": "body", "type": "stat", "stat": "iq", "blurb": "Wit, cunning and arcane understanding." },
+    { "id": "fighting", "title": "Fighting Skill", "kind": "core", "phase": "body", "type": "stat", "stat": "fighting", "blurb": "Technique, instinct and battle sense." },
+    { "id": "awakening", "title": "Awakening", "kind": "bonus", "priority": 90, "phase": "body", "type": "awakening", "blurb": "The Noobie's last chance to break fate." },
+    { "id": "weapon", "title": "Weapon", "kind": "core", "phase": "arsenal", "type": "pool", "pool": "weapons", "blurb": "What you carry into battle. Choice not included." },
+    { "id": "weaponMastery", "title": "Weapon Mastery", "kind": "bonus", "priority": 55, "phase": "arsenal", "type": "mastery", "centerOn": ["fighting"], "blurb": "How well you wield it. Centred on your Fighting Skill." },
+    { "id": "enchantment", "title": "Enchantment", "kind": "bonus", "priority": 80, "phase": "arsenal", "type": "pool", "pool": "enchantments", "blurb": "Your mastery wakes something in the weapon." },
+    { "id": "extraPower", "title": "Extra Power", "kind": "bonus", "priority": 45, "phase": "arsenal", "type": "pool", "pool": "extraPowers", "blurb": "A power beyond your bloodline." },
+    { "id": "powerMastery", "title": "Power Mastery", "kind": "bonus", "priority": 40, "phase": "arsenal", "type": "mastery", "centerOn": ["iq", "fighting"], "blurb": "Control over your power. Centred on IQ and Fighting Skill." },
+    { "id": "weakness", "title": "Weakness", "kind": "core", "phase": "destiny", "type": "pool", "pool": "weakness", "blurb": "Every legend has a crack in the armour." },
+    { "id": "apex", "title": "Apex Force", "kind": "bonus", "priority": 100, "reserved": true, "phase": "destiny", "type": "pool", "pool": "apex", "blurb": "The 18th spin. Only the mightiest reach it." },
+    { "id": "title", "title": "Title", "kind": "core", "phase": "destiny", "type": "pool", "pool": "titles", "blurb": "What the world will call you." }
+  ]
+}

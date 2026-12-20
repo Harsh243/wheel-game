@@ -1,0 +1,10 @@
+{
+  "tierRanges": ["0-5%", "6-15%", "16-25%", "26-35%", "36-45%", "46-55%", "56-65%", "66-75%", "76-85%", "86-93%", "94-98%", "99-100%"],
+  "stats": [
+    { "id": "strength", "title": "Strength", "labels": ["Weakling", "Peon", "Thug", "Brawler", "Titan-Kin", "Powerhouse", "Destroyer", "World-Shaker", "Colossus", "Star-Crusher", "God-Tier", "Omniversal"] },
+    { "id": "durability", "title": "Durability", "labels": ["Glass-Like", "Sturdy", "Tough", "Hardened", "Armored", "Unyielding", "Iron-Clad", "Diamond-Core", "Indestructible", "Reality-Resistant", "Absolute", "Omniversal"] },
+    { "id": "speed", "title": "Speed", "labels": ["Stationary", "Sluggish", "Brisk", "Swift", "Blur", "Sonic", "Mach-5", "Hypersonic", "Light-Speed", "Warp-Factor", "Timeless", "Omniversal"] },
+    { "id": "iq", "title": "IQ", "labels": ["Dim", "Simple", "Ordinary", "Sharp", "Scholar", "Expert", "Strategist", "Tactician", "Genius", "Polymath", "Cosmic-Mind", "Omniversal"] },
+    { "id": "fighting", "title": "Fighting Skill", "labels": ["Clumsy", "Scrapper", "Trained", "Fighter", "Combatant", "Martialist", "Weapon-Master", "Duelist", "Slayer", "Warmaster", "God-Fighter", "Omniversal"] }
+  ]
+}

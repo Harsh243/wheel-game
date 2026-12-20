@@ -1,0 +1,59 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+/* Theme tokens. Change colours and fonts here; components use these names
+   (bg-night, text-moon, text-ember, font-display ...). */
+@theme {
+  --color-night: #150f29;
+  --color-night-2: #1f1740;
+  --color-night-3: #2b2156;
+  --color-moon: #ece8f6;
+  --color-moon-dim: #b9b2d3;
+  --color-ember: #ff7a59;
+  --color-ember-deep: #e2553a;
+  --color-common: #a3a8b6;
+  --color-rare: #5b9cf0;
+  --color-epic: #b07cf5;
+  --color-legendary: #f0bf45;
+  --color-mythic: #ff6b98;
+  --font-display: 'Cinzel', 'Times New Roman', serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+:root { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 72px; }
+body {
+  margin: 0;
+  background: var(--color-night);
+  color: var(--color-moon);
+  font: 16px/1.55 var(--font-sans);
+  overflow-x: clip;
+}
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.08; letter-spacing: 0.01em; }
+:focus-visible { outline: 3px solid var(--color-ember); outline-offset: 3px; border-radius: 8px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 44px; padding: .7rem 1.3rem; border-radius: 12px; font-weight: 600;
+  transition: transform .15s ease, background-color .15s ease, opacity .15s ease;
+  cursor: pointer;
+}
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn:not(:disabled):hover { transform: translateY(-1px); }
+.btn-primary { background: var(--color-ember); color: #1b0f0a; }
+.btn-primary:not(:disabled):hover { background: #ff8f73; }
+.btn-ghost { background: rgb(236 232 246 / .08); color: var(--color-moon); border: 1px solid rgb(236 232 246 / .18); }
+.btn-ghost:not(:disabled):hover { background: rgb(236 232 246 / .14); }
+
+.panel {
+  background: linear-gradient(180deg, rgb(43 33 86 / .93), rgb(31 23 64 / .95));
+  border: 1px solid rgb(236 232 246 / .12);
+  border-radius: 20px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
